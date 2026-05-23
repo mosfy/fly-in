@@ -1,4 +1,5 @@
 from src.classes import Map
+import sys
 
 def main():
     map = Map()
@@ -6,4 +7,8 @@ def main():
     map.print_map()
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        print(f"Error: {e}")
+        sys.exit()
