@@ -2,6 +2,8 @@ from strenum import StrEnum
 
 
 class Color(StrEnum):
+    """ANSI terminal color escape values."""
+
     black = '\033[30m'
     deep_black = '\033[38;2;0;0;0m'
     red = '\033[31m'

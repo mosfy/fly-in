@@ -3,6 +3,12 @@ import sys
 
 
 class Map:
+    """Immutable representation of a Fly-in map configuration.
+
+    The class parses input lines from a configuration file and preserves
+    the created hubs, start/end points, connections and drone count.
+    """
+
     def __init__(self) -> None:
         self.nb_drone: int = 0
         self.start: Hub | None = None
@@ -10,12 +16,14 @@ class Map:
         self.hubs: dict[str, Hub] = {}
 
     def parse_nb_drones(self, value: str) -> None:
+        """Parse the number of drones from a configuration line."""
         try:
             self.nb_drone = int(value)
         except ValueError as e:
             print(e)
 
     def parse_start_hub(self, value: str) -> None:
+        """Parse and store the starting hub of the map."""
         if not self.nb_drone:
             raise Exception(
                 "before put your start_hub you MUST have "
@@ -31,6 +39,7 @@ class Map:
             print(e)
 
     def parse_end_hub(self, value: str) -> None:
+        """Parse and store the destination hub of the map."""
         if not self.nb_drone:
             raise Exception(
                 "before put your end_hub you MUST have "
@@ -51,6 +60,7 @@ class Map:
             print(e)
 
     def parse_hub(self, value: str) -> None:
+        """Parse a regular hub definition and add it to the map."""
         if not self.start:
             raise Exception(
                 "before put your hub you MUST have an start_hub..."
@@ -68,6 +78,7 @@ class Map:
         self.hubs[name] = hub
 
     def parse_connection(self, value: str) -> None:
+        """Parse a connection line and connect two existing hubs."""
         if not self.start:
             raise Exception(
                 "before put your connection you MUST have "
@@ -87,12 +98,12 @@ class Map:
         hub1, hub2 = part[0].split("-", 1)
         if hub1 not in self.hubs:
             raise ValueError(
-                f"hub {hub1} dosn't exist you can't connect it... "
+                f"hub {hub1} doesn't exist you can't connect it... "
                 "think man think"
             )
         if hub2 not in self.hubs:
             raise ValueError(
-                f"hub {hub2} dosn't exist you can't connect it... "
+                f"hub {hub2} doesn't exist you can't connect it... "
                 "think man think"
             )
         if len(part) == 2:
@@ -104,6 +115,7 @@ class Map:
             self.hubs[hub1].conexion_hub(self.hubs[hub2])
 
     def load_config(self) -> None:
+        """Load the map configuration from the first command line argument."""
         with open(sys.argv[1], "r") as f:
             contenu = f.read()
             for line in contenu.splitlines():
@@ -125,6 +137,7 @@ class Map:
                     self.parse_connection(value)
 
     def print_map(self) -> None:
+        """Print a summary of the loaded map and its connections."""
         print("===== MAP =====")
 
         print(f"Number of drones: {self.nb_drone}")
