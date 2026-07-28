@@ -1,6 +1,5 @@
 from .hub import Hub
-import sys
-
+import sys 
 
 class Map:
     def __init__(self) -> None:
@@ -9,18 +8,15 @@ class Map:
         self.end: Hub | None = None
         self.hubs: dict[str, Hub] = {}
 
-    def parse_nb_drones(self, value: str) -> None:
+    def parse_nb_drones(self, value: int) -> None:
         try:
-            self.nb_drone = int(value)
-        except ValueError as e:
+            self.nb_drone = int(value) 
+        except ValueError as e: 
             print(e)
 
     def parse_start_hub(self, value: str) -> None:
         if not self.nb_drone:
-            raise Exception(
-                "before put your start_hub you MUST have "
-                "the number of drone..."
-            )
+            raise Exception("before put your start_hub you MUST have the number of drone...")
         try:
             hub = Hub()
             name = value.split()[0]
@@ -29,18 +25,12 @@ class Map:
             self.hubs[name] = hub
         except Exception as e:
             print(e)
-
+            
     def parse_end_hub(self, value: str) -> None:
         if not self.nb_drone:
-            raise Exception(
-                "before put your end_hub you MUST have "
-                "the number of drone..."
-            )
+            raise Exception("before put your end_hub you MUST have the number of drone...")
         if not self.start:
-            raise Exception(
-                "before put your end_hub you MUST have "
-                "an start_hub..."
-            )
+            raise Exception("before put your end_hub you MUST have an start_hub...")
         try:
             hub = Hub()
             name = value.split()[0]
@@ -49,81 +39,53 @@ class Map:
             self.hubs[name] = self.end
         except Exception as e:
             print(e)
-
+            
     def parse_hub(self, value: str) -> None:
         if not self.start:
-            raise Exception(
-                "before put your hub you MUST have an start_hub..."
-            )
-        if not self.nb_drone:
-            raise Exception(
-                "before put your hub you MUST have "
-                "the number of drone..."
-            )
-        name = value.split()[0]
-        if name in self.hubs:
-            raise Exception(f"hub {name} already exist...")
-        hub = Hub()
-        hub.generate_hub(value)
-        self.hubs[name] = hub
+            raise Exception("before put your hub you MUST have an start_hub...")
+        if not self.nb_drone: 
+            raise Exception("before put your hub you MUST have the number of drone...")
+        try:
+            name = value.split()[0]
+            hub = Hub()
+            hub.generate_hub(value)
+            self.hubs[name] = hub
+        except Exception as e:
+            print(e)
+
 
     def parse_connection(self, value: str) -> None:
-        if not self.start:
-            raise Exception(
-                "before put your connection you MUST have "
-                "an start_hub..."
-            )
-        if not self.end:
-            raise Exception(
-                "before put your connection you MUST have "
-                "an end_hub..."
-            )
-        if not self.nb_drone:
-            raise Exception(
-                "before put your connection you MUST have "
-                "the number of drone..."
-            )
         part = value.split()
-        hub1, hub2 = part[0].split("-", 1)
-        if hub1 not in self.hubs:
-            raise ValueError(
-                f"hub {hub1} dosn't exist you can't connect it... "
-                "think man think"
-            )
-        if hub2 not in self.hubs:
-            raise ValueError(
-                f"hub {hub2} dosn't exist you can't connect it... "
-                "think man think"
-            )
+        hub1, hub2 = part[0].split("-",1)
+        print(hub1, hub2)
         if len(part) == 2:
-            _, max_link_capacity = part[1].split("=", 1)
-            self.hubs[hub1].conexion_hub(
-                self.hubs[hub2], int(max_link_capacity)
-            )
+            _, max_link_capacity =part[1].split("=",1)
+            self.hubs[hub1].conexion_hub(self.hubs[hub2], max_link_capacity)
         else:
             self.hubs[hub1].conexion_hub(self.hubs[hub2])
-
+            
+    
     def load_config(self) -> None:
         with open(sys.argv[1], "r") as f:
-            contenu = f.read()
-            for line in contenu.splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                if line.startswith("#"):
-                    continue
-                key, value = line.split(":")
-                if key == "nb_drones":
-                    self.parse_nb_drones(value)
-                if key == "start_hub":
-                    self.parse_start_hub(value)
-                if key == "hub":
-                    self.parse_hub(value)
-                if key == "end_hub":
-                    self.parse_end_hub(value)
-                if key == "connection":
-                    self.parse_connection(value)
-
+                contenu = f.read()
+                for line in contenu.splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    if line.startswith("#"):
+                        continue
+                    key, value = line.split(":")
+                    if key == "nb_drones":
+                        self.parse_nb_drones(value)
+                    if key == "start_hub":
+                        self.parse_start_hub(value)
+                    if key == "hub":
+                        self.parse_hub(value)
+                    if key == "end_hub":
+                        self.parse_end_hub(value)
+                    if key == "connection":
+                        self.parse_connection(value)
+                        
     def print_map(self) -> None:
         print("===== MAP =====")
 
@@ -153,9 +115,9 @@ class Map:
 
                 for conn in hub.connection:
                     if conn.hub1 == hub:
-                        names.append((conn.hub2.name, conn.max_link_capacity))
+                        names.append(conn.hub2.name)
                     else:
-                        names.append((conn.hub1.name, conn.max_link_capacity))
+                        names.append(conn.hub1.name)
 
                 print(names, end="")
             print()
