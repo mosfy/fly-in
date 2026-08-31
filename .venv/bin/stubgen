@@ -1,4 +1,4 @@
-#!/home/tfrances/github/fly-in/.venv/bin/python3
+#!/home/mosfy/caca/fly-in/.venv/bin/python
 # -*- coding: utf-8 -*-
 import sys
 from mypy.stubgen import main

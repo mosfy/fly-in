@@ -79,7 +79,10 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV '/home/tfrances/github/fly-in/.venv'
+set -gx VIRTUAL_ENV '/home/mosfy/caca/fly-in/.venv'
+if string match -qr 'CYGWIN|MSYS|MINGW' (uname); and command -s cygpath >/dev/null
+    set -gx VIRTUAL_ENV (cygpath -u "$VIRTUAL_ENV")
+end
 
 # https://github.com/fish-shell/fish-shell/issues/436 altered PATH handling
 if test (string sub -s 1 -l 1 $FISH_VERSION) -lt 3

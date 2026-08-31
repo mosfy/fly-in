@@ -6,23 +6,32 @@ from .color_enum import Color
 
 
 class Simulation:
+    """Manage the execution of the drone simulation on the map."""
+
     def __init__(self, map: Map) -> None:
+        """Initialize a simulation for a given map."""
         self.map: Map = map
         self.drones: list[Drone] = []
         self.turn: int = 0
 
     def create_drones(self) -> None:
+        """Create drones from the shortest path to the end."""
+        start_hub = self.map.start
+        if start_hub is None:
+            raise ValueError("No start hub set for simulation")
+
         path: list[str] = self.map.shortest_path()
 
         if not path:
             raise ValueError("No valid path from start hub to end hub")
 
         for _ in range(self.map.nb_drone):
-            drone: Drone = Drone(self.map.start)
+            drone: Drone = Drone(start_hub)
             drone.set_path(path)
             self.drones.append(drone)
 
     def all_drones_finished(self) -> bool:
+        """Check whether all drones have reached the destination hub."""
         for drone in self.drones:
             if drone.current_hub != self.map.end:
                 return False
@@ -30,6 +39,7 @@ class Simulation:
         return True
 
     def count_drones_on_hub(self, hub: Hub) -> int:
+        """Count how many drones are currently on a hub."""
         count: int = 0
 
         for drone in self.drones:
@@ -38,18 +48,26 @@ class Simulation:
 
         return count
 
-    def get_color(self, color: str) -> str:
+    def get_color(self, color: str | Color | None) -> str:
+        """Return the ANSI sequence for a color or the reset value."""
+        if color is None:
+            return Color.reset.value
+
+        if isinstance(color, Color):
+            return color.value
+
         color_name = str(color).strip().lower()
         try:
-            return getattr(Color, color_name)
-        except Exception:
-            return Color.reset
+            return Color[color_name].value
+        except KeyError:
+            return Color.reset.value
 
     def get_connection(
         self,
         hub1: Hub,
         hub2: Hub
     ) -> Connection | None:
+        """Return the connection between two hubs if it exists."""
         for connection in hub1.connection:
             if (
                 connection.hub1 == hub1
@@ -63,6 +81,7 @@ class Simulation:
         return None
 
     def play_turn(self) -> None:
+        """Execute a turn with the allowed moves."""
         planned_moves: list[
             tuple[Drone, Hub, Connection]
         ] = []
@@ -84,8 +103,8 @@ class Simulation:
             connection = self.get_connection(current_hub, next_hub)
 
             if connection is None:
-                raise ValueError(f"No connection between '{current_hub.name}'"
-                    f" and  '{next_hub.name}'")
+                raise ValueError(f"No connection between '{current_hub.name}' "
+                                 f"and '{next_hub.name}'")
 
             if next_hub.zone == "blocked":
                 continue
@@ -151,11 +170,10 @@ class Simulation:
             print(" ".join(movements) + Color.reset)
 
     def run(self) -> None:
+        """Run the simulation until all drones finish."""
         self.create_drones()
 
         while not self.all_drones_finished():
             self.turn += 1
             self.play_turn()
         pass
-
-    
