@@ -12,23 +12,22 @@ class Map:
         self.hubs: dict[str, Hub] = {}
 
     def parse_nb_drones(self, value: int) -> None:
-        try:
-            self.nb_drone = int(value)
-        except ValueError as e:
-            print(e)
+        self.nb_drone = int(value)
+        if self.nb_drone <= 0:
+            raise ValueError("you need at least one drone...")
 
     def parse_start_hub(self, value: str) -> None:
+        if self.start:
+            raise Exception("you need just one start")
         if not self.nb_drone:
             raise Exception("before put your start_hub you MUST"
                             "have the number of drone...")
-        try:
-            hub = Hub()
-            name = value.split()[0]
-            hub.generate_hub(value)
-            self.start = hub
-            self.hubs[name] = hub
-        except Exception as e:
-            print(e)
+        hub = Hub()
+        name = value.split()[0]
+        hub.generate_hub(value)
+        self.start = hub
+        self.hubs[name] = hub
+
 
     def parse_end_hub(self, value: str) -> None:
         if not self.nb_drone:
@@ -37,60 +36,80 @@ class Map:
         if not self.start:
             raise Exception("before put your end_hub you MUST have an"
                             "start_hub...")
-        try:
-            hub = Hub()
-            name = value.split()[0]
-            hub.generate_hub(value)
-            self.end = hub
-            self.hubs[name] = self.end
-        except Exception as e:
-            print(e)
+        
+        if self.end:
+            raise Exception("only ONE end_hub !")
+        hub = Hub()
+        name = value.split()[0]
+        hub.generate_hub(value)
+        self.end = hub
+        self.hubs[name] = self.end
 
     def parse_hub(self, value: str) -> None:
         if not self.start:
-            raise Exception("before put your hub you MUST have"
-                            "an start_hub...")
-        if not self.nb_drone: 
+            raise Exception("A start hub must be defined before adding"
+                            "other hubs")
+        if not self.nb_drone:
             raise Exception("before put your hub you MUST have"
                             "the number of drone...")
-        try:
-            name = value.split()[0]
-            hub = Hub()
-            hub.generate_hub(value)
-            self.hubs[name] = hub
-        except Exception as e:
-            print(e)
+        name = value.split()[0]
+        hub = Hub()
+        hub.generate_hub(value)
+        for hub_name in self.hubs.keys():
+            if name == hub_name:
+                raise Exception("one name for one hub")
+        self.hubs[name] = hub
 
     def parse_connection(self, value: str) -> None:
         value = value.replace("[", "").replace("]", "")
         parts = value.split()
         hub1, hub2 = parts[0].split("-", 1)
+        if hub1 not in self.hubs:
+            raise Exception(f"connection references unknown hub '{hub1}'")
+        if hub2 not in self.hubs:
+            raise Exception(f"connection references unknown hub '{hub2}'")
+
         if len(parts) == 2:
             _, max_link_capacity = parts[1].split("=", 1)
-            self.hubs[hub1].conexion_hub(self.hubs[hub2], int(max_link_capacity))
+            try:
+                max_cap = int(max_link_capacity)
+            except ValueError:
+                raise ValueError(
+                    f"Invalid max_link_capacity value for connection '{hub1}-{hub2}'"
+                )
+            if max_cap <= 0:
+                raise ValueError(
+                    f"max_link_capacity for connection '{hub1}-{hub2}' must be greater than 0"
+                )
+            self.hubs[hub1].conexion_hub(self.hubs[hub2], max_cap)
         else:
             self.hubs[hub1].conexion_hub(self.hubs[hub2])
 
     def load_config(self) -> None:
-        with open(sys.argv[1], "r") as f:
-            contenu = f.read()
-            for line in contenu.splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                if line.startswith("#"):
-                    continue
-                key, value = line.split(":")
-                if key == "nb_drones":
-                    self.parse_nb_drones(value)
-                if key == "start_hub":
-                    self.parse_start_hub(value)
-                if key == "hub":
-                    self.parse_hub(value)
-                if key == "end_hub":
-                    self.parse_end_hub(value)
-                if key == "connection":
-                    self.parse_connection(value)
+        nb_line = 0
+        try:
+            with open(sys.argv[1], "r") as f:
+                contenu = f.read()
+                for line in contenu.splitlines():
+                    nb_line += 1
+                    line = line.strip()
+                    if not line:
+                        continue
+                    if line.startswith("#"):
+                        continue
+                    key, value = line.split(":")
+                    if key == "nb_drones":
+                        self.parse_nb_drones(value)
+                    if key == "start_hub":
+                        self.parse_start_hub(value)
+                    if key == "hub":
+                        self.parse_hub(value)
+                    if key == "end_hub":
+                        self.parse_end_hub(value)
+                    if key == "connection":
+                        self.parse_connection(value)
+        except Exception as e:
+            raise Exception(f"Error on line {nb_line - 1}: {e}")
 
     def print_map(self) -> None:
         print("===== MAP =====")
@@ -111,7 +130,6 @@ class Map:
             print(f"  Zone: {hub.zone}")
             print(f"  Color: {hub.color}")
             print(f"  Max drones: {hub.max_drone}")
-
             print("  Connections:", end=" ")
 
             if not hub.connection:
@@ -136,35 +154,67 @@ class Map:
 
         distances = {name: float('inf') for name in self.hubs}
         previous = {name: None for name in self.hubs}
+        priority_count = {name: -1 for name in self.hubs}
         distances[start_name] = 0
-
-        queue: list[tuple[float, str]] = [(0, start_name)]
+        priority_count[start_name] = 0
+        queue: list[tuple[float, int, str]] = [(0, 0, start_name)]
         visited: set[str] = set()
 
         while queue:
-            current_distance, current_name = heapq.heappop(queue)
+            current_distance, negative_priority, current_name = heapq.heappop(queue)
             if current_name in visited:
                 continue
-            visited.add(current_name)
 
+            visited.add(current_name)
+            current_priority_count = -negative_priority
             if self.end and current_name == self.end.name:
                 break
-
             current_hub = self.hubs[current_name]
+
             for connection in current_hub.connection:
-                neighbor = connection.hub2 if connection.hub1 == current_hub else connection.hub1
+                if connection.hub1 == current_hub:
+                    neighbor = connection.hub2
+                else:
+                    neighbor = connection.hub1
                 neighbor_name = neighbor.name
-                priority = 0:
+                if neighbor.zone == "blocked":
+                    continue
+                weight = 1
                 if neighbor.zone == "restricted":
                     weight = 2
-                else if:
-                    weight = 1
                 new_distance = current_distance + weight
+                new_priority_count = current_priority_count
+
+                if neighbor.zone == "priority":
+                    new_priority_count += 1
 
                 if new_distance < distances[neighbor_name]:
                     distances[neighbor_name] = new_distance
+                    priority_count[neighbor_name] = new_priority_count
                     previous[neighbor_name] = current_name
-                    heapq.heappush(queue, (new_distance, neighbor_name))
+                    heapq.heappush(
+                        queue,
+                        (
+                            new_distance,
+                            -new_priority_count,
+                            neighbor_name
+                        )
+                    )
+                elif (
+                    new_distance == distances[neighbor_name]
+                    and new_priority_count > priority_count[neighbor_name]
+                ):
+                    priority_count[neighbor_name] = new_priority_count
+                    previous[neighbor_name] = current_name
+
+                    heapq.heappush(
+                        queue,
+                        (
+                            new_distance,
+                            -new_priority_count,
+                            neighbor_name
+                        )
+                    )
 
         return distances, previous
 
@@ -172,17 +222,21 @@ class Map:
         if end_name is None:
             if not self.end:
                 raise Exception("No end hub set for shortest path")
+
             end_name = self.end.name
 
         distances, previous = self.dijkstra()
+
         if distances[end_name] == float('inf'):
             return []
 
         path: list[str] = []
         current = end_name
+
         while current is not None:
             path.append(current)
             current = previous[current]
 
         path.reverse()
+
         return path

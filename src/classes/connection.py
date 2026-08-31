@@ -10,5 +10,3 @@ class Connection:
         self.hub1: "Hub" = hub1
         self.hub2: "Hub" = hub2
         self.max_link_capacity: int = max_link_capacity
-        
-        

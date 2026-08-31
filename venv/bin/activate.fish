@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV /home/mosfy/github/fly-in/venv
+set -gx VIRTUAL_ENV /home/mosfy/test/fly-in-d6085669675da5f2da89b615e03850e039d68bdf/venv
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/"bin $PATH

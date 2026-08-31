@@ -16,22 +16,64 @@ class Hub():
         parts = value.split()
 
         self.name = parts[0]
-        self.cord = (int(parts[1]), int(parts[2]))
-        for part in parts:
+        if '-' in self.name or ' ' in self.name:
+            raise ValueError(f"hub name '{self.name}' contains invalid character '-' or space")
+        if len(parts) < 3:
+            raise ValueError(f"hub '{self.name}' missing coordinates")
+        try:
+            x = int(parts[1])
+            y = int(parts[2])
+        except ValueError:
+            raise ValueError(f"hub '{self.name}' has non-integer coordinates: '{parts[1]}' '{parts[2]}'")
+
+        self.cord = (x, y)
+        metadata_seen = set()
+
+        for part in parts[3:]:
+            key = part.split("=", 1)[0]
+
+            if key in metadata_seen:
+                raise ValueError(
+                    f"Metadata '{key}' is defined more than once for hub '{self.name}'"
+                )
+
+            metadata_seen.add(key)
+
             if part.startswith("zone="):
                 _, zone = part.split("=", 1)
                 self.zone = zone
-            if part.startswith("color="):
+
+            elif part.startswith("color="):
                 _, color = part.split("=", 1)
                 self.color = color.lower()
-            if part.startswith("max_drones="):
+
+            elif part.startswith("max_drones="):
                 try:
                     _, max_drone = part.split("=", 1)
                     self.max_drone = int(max_drone)
-                except ValueError as e:
-                    print(e)
+                    if self.max_drone <= 0:
+                        raise ValueError(
+                            f"max_drones for hub '{self.name}' must be greater than 0"
+                        )
+                except ValueError:
+                    raise ValueError(
+                        f"Invalid max_drones value for hub '{self.name}'"
+                    )
+
+            else:
+                raise ValueError(
+                    f"Unknown metadata '{part}' for hub '{self.name}'"
+                )
 
     def conexion_hub(self, hub: "Hub", max_link_capacity: int = 1) -> None:
+        for connection in self.connection:
+            if (
+                connection.hub1 == hub
+                or connection.hub2 == hub
+            ):
+                raise Exception(
+                    f"Connection between '{self.name}' and '{hub.name}' already exists"
+                )
         connection = Connection(self, hub, max_link_capacity)
         self.connection.append(connection)
         hub.connection.append(connection)
