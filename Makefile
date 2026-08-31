@@ -5,19 +5,20 @@ FLAGS = --warn-return-any --warn-unused-ignores --ignore-missing-imports --disal
 ARG ?=
 
 install:
-	@uv venv --python 3.10
+	@uv python install 3.11
+	@uv python pin 3.11
 	@uv add --dev flake8 mypy
-	@uv add pydantic pygame
+	@uv add pydantic StrEnum
 	@uv sync
 	@clear
 
 run:
 	@clear
-	@.venv/bin/python3 fly_in.py $(ARG)
+	@uv run fly_in.py $(ARG)
 
 debug:
 	@clear
-	@.venv/bin/python3 -m pdb fly_in.py $(ARG)
+	@uv run -m pdb fly_in.py $(ARG)
 
 clean:
 	@clear
@@ -30,7 +31,6 @@ fclean: clean
 	@clear
 	@rm -rf .venv
 	@rm -f uv.lock
-	@rm -f maze.txt
 
 lint:
 	@clear

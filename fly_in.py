@@ -1,5 +1,5 @@
+from src.classes import Simulation
 from src.classes import Map
-from src.classes.simulation import Simulation
 
 
 def main() -> None:

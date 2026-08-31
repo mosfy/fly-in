@@ -2,6 +2,10 @@ from enum import StrEnum
 
 
 class Color(StrEnum):
+
+    """
+    class for my printable color
+    """
     black = '\033[30m'
     deep_black = '\033[38;2;0;0;0m'
     red = '\033[31m'
