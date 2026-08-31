@@ -57,10 +57,7 @@ class Simulation:
             return color.value
 
         color_name = str(color).strip().lower()
-        try:
-            return Color[color_name].value
-        except KeyError:
-            return Color.reset.value
+        return Color[color_name].value
 
     def get_connection(
         self,

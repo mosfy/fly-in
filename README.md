@@ -32,7 +32,7 @@ The simulation addresses real-world challenges in resource allocation and traffi
 
 Run the simulation with a map file:
 ```bash
-make run ARG="easy/01_linear_path.txt"
+make run ARG="maps/easy/01_linear_path.txt"
 ```
 
 Replace `easy/01_linear_path.txt` with any `.txt` map file from the `maps/` directory. The program will validate the map, run the simulation, and display the graphical visualization.
