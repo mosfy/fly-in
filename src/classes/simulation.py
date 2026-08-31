@@ -79,6 +79,19 @@ class Simulation:
 
     def play_turn(self) -> None:
         """Execute a turn with the allowed moves."""
+        movements: list[str] = []
+
+        for drone in self.drones:
+            if drone.is_in_transit():
+                drone.transit_remaining -= 1
+                if drone.transit_remaining <= 0:
+                    target_hub = drone.complete_transit()
+                    if target_hub is not None:
+                        movements.append(
+                            f"{self.get_color(target_hub.color)}"
+                            f"D{drone.id}-{target_hub.name}"
+                        )
+
         planned_moves: list[
             tuple[Drone, Hub, Connection]
         ] = []
@@ -88,7 +101,11 @@ class Simulation:
         connection_usage: dict[Connection, int] = {}
 
         for drone in self.drones:
-            if drone.current_hub == self.map.end:
+            if drone.waiting_after_restricted:
+                drone.waiting_after_restricted = False
+                continue
+
+            if drone.current_hub == self.map.end or drone.is_in_transit():
                 continue
 
             if drone.path_index + 1 >= len(drone.path):
@@ -129,13 +146,17 @@ class Simulation:
             ):
                 continue
 
-            planned_moves.append(
-                (
-                    drone,
-                    next_hub,
-                    connection
+            if next_hub.zone == "restricted":
+                drone.schedule_restricted_move(next_hub)
+                planned_moves.append((drone, next_hub, connection))
+            else:
+                planned_moves.append((drone, next_hub, connection))
+                drone.current_hub = next_hub
+                drone.path_index += 1
+                movements.append(
+                    f"{self.get_color(next_hub.color)}"
+                    f"D{drone.id}-{next_hub.name}"
                 )
-            )
 
             connection_usage[connection] = (
                 used_connection + 1
@@ -150,17 +171,6 @@ class Simulation:
                     current_hub.name,
                     0
                 ) + 1
-            )
-
-        movements = []
-
-        for drone, next_hub, _ in planned_moves:
-            drone.current_hub = next_hub
-            drone.path_index += 1
-
-            movements.append(
-                f"{self.get_color(next_hub.color)}"
-                f"D{drone.id}-{next_hub.name}"
             )
 
         if movements:

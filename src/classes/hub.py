@@ -52,7 +52,13 @@ class Hub():
 
             if part.startswith("zone="):
                 _, zone = part.split("=", 1)
-                self.zone = zone
+                valid_zones = {"normal", "blocked", "restricted", "priority"}
+                normalized_zone = zone.lower()
+                if normalized_zone not in valid_zones:
+                    raise ValueError(
+                        f"Invalid zone type '{zone}' for hub '{self.name}'"
+                    )
+                self.zone = normalized_zone
 
             elif part.startswith("color="):
                 _, color = part.split("=", 1)

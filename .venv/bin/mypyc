@@ -1,4 +1,4 @@
-#!/home/tfrances/github/fly-in/.venv/bin/python
+#!/home/mosfy/caca/fly-in/.venv/bin/python
 # -*- coding: utf-8 -*-
 import sys
 from mypyc.__main__ import main

@@ -4,91 +4,120 @@
 
 ## Description
 
-Fly-In is a Python-based simulation project that models the coordinated movement of multiple drones through a network of hubs with capacity constraints. The goal is to efficiently route drones from a starting hub to an ending hub while respecting hub capacities, connection limits, and zone-specific movement rules. The project implements pathfinding algorithms to compute optimal routes and manages drone timing to prevent bottlenecks, providing both a command-line simulation and a graphical visualization using Pygame.
+Fly-In is a Python project that simulates multiple drones moving through a network of hubs and connections. Each hub can have a zone type, a color, and a capacity limit. The goal is to route drones from a start hub to an end hub while respecting the rules of the map, such as maximum occupancy per hub, connection capacity, and zone-specific costs.
 
-The simulation addresses real-world challenges in resource allocation and traffic management, where multiple agents must navigate shared infrastructure with limited capacity. By visualizing the drone movements in real-time, users can observe how different path choices and timing strategies affect overall efficiency.
+The simulation reads a map file, builds the graph of hubs and links, computes a shortest path from the start to the end, and then advances the drones turn by turn while enforcing the constraints defined by the specification.
 
 ## Instructions
 
 ### Prerequisites
 
-- Python 3.10 or higher
-- Required dependencies: `pydantic`, `pygame`
+- Python 3.10+
+- A virtual environment managed by the project tools
+- The project dependencies installed with the provided Makefile
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd fly-in
-   ```
+From the project root:
 
-2. Install dependencies using pip:
-   ```bash
-   make install
-   ```
+```bash
+make install
+```
 
 ### Execution
 
-Run the simulation with a map file:
+Run the simulation with one of the map files in the `maps/` directory:
+
 ```bash
 make run ARG="maps/easy/01_linear_path.txt"
 ```
 
-Replace `easy/01_linear_path.txt` with any `.txt` map file from the `maps/` directory. The program will validate the map, run the simulation, and display the graphical visualization.
+You can replace the path with any test map, for example:
 
-### Map Files
+```bash
+make run ARG="maps/medium/02_circular_loop.txt"
+make run ARG="maps/hard/03_ultimate_challenge.txt"
+```
 
-Maps are located in the `maps/` directory with different difficulty levels:
-- `easy/`: Basic pathfinding
-- `medium/`: Intermediate challenges with dead ends and loops
-- `hard/`: Complex scenarios with extreme constraints
-- `challenger/`: Research-level challenges
+## Algorithm and implementation strategy
+
+### Pathfinding
+
+The project uses Dijkstra's algorithm to compute the shortest path from the start hub to the end hub. The algorithm is implemented in `Map.dijkstra()` and `Map.shortest_path()`.
+
+The weight of each move depends on the destination hub zone:
+- `normal`: 1 turn
+- `restricted`: 2 turns
+- `priority`: 1 turn, but it is treated as a preferred route in the path selection logic
+- `blocked`: inaccessible
+
+### Capacity management
+
+The simulation checks the number of drones present on each hub and also enforces a maximum connection capacity on each link. At each turn, the program evaluates the planned moves and only accepts those that respect the occupancy constraints of the destination hub and the traversal limit of the connection.
+
+### Turn logic
+
+The simulation is discrete-turn based. For each turn:
+- drones that are not yet delivered may advance
+- each move is checked against hub and connection capacity rules
+- invalid or conflicting moves are skipped
+- drones that reach the end hub are considered delivered
+- the simulation continues until all drones have arrived
+
+### Complexity
+
+The pathfinding step is based on Dijkstra's algorithm and therefore behaves roughly like:
+- time complexity: O((V + E) log V)
+- memory complexity: O(V + E)
+
+This is appropriate for the size of the provided maps and for a project of this scale.
+
+### Path recalculation and caching
+
+The implementation computes one shortest path per simulation run from the start hub to the end hub, then reuses that same path for all drones. This avoids repeated recalculation and keeps the algorithm simpler and more predictable. The path is not cached across multiple different maps or runs; it is computed once per simulation instance.
+
+## Visual representation
+
+This project does not currently include a graphical Pygame interface. The simulation is currently terminal-based and prints the turn-by-turn movement of drones in text form. This keeps the program lightweight and easier to run in a standard environment while still making the flow of the simulation readable.
 
 ## Resources
 
-### Classic References
-- **Dijkstra's Algorithm**: The fundamental shortest path algorithm used for initial path computation. Reference: Dijkstra, E. W. (1959). "A note on two problems in connexion with graphs". Numerische Mathematik.
-- **Graph Theory**: General concepts for network modeling and pathfinding algorithms.
+### References
 
-### AI Usage
-AI was utilized for several tasks in this project:
-- **README Creation**: AI assisted in drafting and structuring the project documentation.
-- **Docstring Generation**: AI helped write comprehensive docstrings for Python classes and methods to improve code documentation.
-- **Code Linting**: AI was used to run and interpret flake8 linting results for code quality improvement.
+- Dijkstra, E. W. (1959). "A note on two problems in connexion with graphs".
+- Graph theory references on shortest paths and capacity-constrained routing.
 
-## Algorithm Choices and Implementation Strategy
+### AI usage
 
-### Pathfinding Algorithm
-The core algorithm combines **Dijkstra's shortest path** with **Yen's k-shortest paths** to generate multiple viable routes from start to end. Dijkstra ensures optimal single-path routing by minimizing cumulative zone costs (normal: 1, restricted: 2, priority: 1, blocked: infinite). Yen's algorithm then produces alternative paths by iteratively excluding nodes from previous solutions, ensuring route diversity for load balancing.
+AI tools were used to help with:
+- writing docstrings
+- checking lint and typing issues
+- drafting documentation structure
+- reviewing the correctness of the explanations published in the project files
 
-### Capacity Management Strategy
-Drone assignment uses a proportional distribution based on path bottlenecks (minimum capacity along intermediate hubs). Drones on the same path are staggered with delays calculated as `(drone_count - 1) // bottleneck_capacity` to prevent capacity violations. This approach maximizes throughput while respecting constraints.
+The code itself was then validated by running the project checks and the actual execution commands.
 
-### Simulation Execution
-The simulation runs turn-by-turn with a history stack for undo functionality. Each turn advances all drones simultaneously, checking capacity limits at hubs and connections. Movement respects zone types: priority zones are preferred for efficiency, restricted zones add delays, and blocked zones are avoided entirely.
+## Example
 
-### Implementation Details
-- **Graph Representation**: Hubs as nodes with metadata (capacity, zone type, coordinates), connections as weighted edges.
-- **State Management**: Immutable snapshots for undo/redo, enabling step-by-step analysis.
-- **Validation**: Comprehensive map parsing with error handling for malformed inputs.
+Example configuration file:
 
-## Visual Representation Features and User Experience Enhancement
+```text
+nb_drones: 2
+start_hub: start 0 0 [color=green max_drones=10]
+end_hub: goal 3 0 [color=red]
+hub: a 1 0 [color=blue]
+hub: b 2 0 [color=yellow]
+connection: start-a
+connection: a-b
+connection: b-goal
+```
 
-The Pygame-based visualizer provides an interactive, real-time view of the simulation that significantly enhances understanding and debugging:
+Example program output:
 
-### Key Features
-- **Dynamic Graph Rendering**: Hubs displayed as colored circles (normal/green, restricted/red, priority/blue, rainbow/animated), connections as lines with capacity indicators.
-- **Drone Animation**: Smooth interpolation of drone movement between hubs over 1-second animations, with unique colors and labels for each drone.
-- **HUD Panel**: Real-time display of turn counter, active drones, completed drones, and simulation status.
-- **Interactive Controls**: Arrow keys for step-by-step navigation (forward/backward), spacebar for play/pause, escape to quit.
-- **Zone Visualization**: Different hub colors and connection styles clearly distinguish zone types and capacities.
+```text
+D1-a D2-a
+D1-b D2-b
+D1-goal D2-goal
+```
 
-### User Experience Enhancements
-- **Real-Time Feedback**: Immediate visual feedback on drone positions, bottlenecks, and capacity violations helps users understand algorithmic decisions.
-- **Debugging Aid**: Step-by-step mode allows pausing to analyze specific turns, making it easier to identify optimization opportunities or bugs.
-- **Intuitive Interface**: Color-coded elements and animations make complex pathfinding concepts accessible to non-experts.
-- **Performance Monitoring**: HUD metrics provide quantitative insights into simulation efficiency and completion status.
-- **Scalability**: Smooth animations and responsive controls handle maps with up to 25 drones without performance degradation.
-
-The visualization transforms abstract algorithm outputs into tangible, observable behaviors, enabling users to validate correctness, optimize strategies, and gain deeper insights into multi-agent pathfinding challenges.
+This shows the simulation progressing turn by turn until all drones reach the destination.
